@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok Downloader Tanpa Watermark</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>TikTok Downloader</h1>
+        <p>Unduh video TikTok tanpa watermark secara gratis dan cepat.</p>
+        
+        <div class="input-group">
+            <input type="text" id="tiktokUrl" placeholder="Tempel tautan video TikTok di sini..." autocomplete="off">
+            <button id="downloadBtn" onclick="fetchVideo()">Proses</button>
+        </div>
+
+        <div id="loading" class="hidden">Sedang memproses video...</div>
+        <div id="error" class="hidden"></div>
+
+        <div id="result" class="hidden">
+            <div class="video-info">
+                <img id="coverImg" src="" alt="Thumbnail Video">
+                <div class="details">
+                    <h3 id="authorName"></h3>
+                    <p id="videoTitle"></p>
+                </div>
+            </div>
+            <div class="action-buttons">
+                <a id="downloadNoWm" href="#" target="_blank" class="btn primary">Download Tanpa Watermark (MP4)</a>
+                <a id="downloadAudio" href="#" target="_blank" class="btn secondary">Download Audio (MP3)</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
