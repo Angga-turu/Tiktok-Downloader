@@ -1,4 +1,8 @@
 const HISTORY_KEY = 'tiksave_id_history_v1';
+const SITE_SHARE_URL = 'https://angga-turu.github.io/Tiktok-Downloader/';
+const SITE_SHARE_TITLE = 'TikSave ID — Download Video TikTok Tanpa Watermark';
+const SITE_SHARE_TEXT =
+    'Download video TikTok tanpa watermark dan ambil audionya secara gratis. Dibuat oleh Mohammad Angga Kurniawan Fahrazy (S1 Manajemen FEB Universitas Bahaudin Mudhary Madura).';
 
 // Daftar endpoint API berurutan (utama -> cadangan)
 const API_PROVIDERS = [
@@ -30,20 +34,14 @@ const API_PROVIDERS = [
         }
     },
     {
-        name: 'TikWM-V2',
-        buildUrl: (url) => `https://www.tikwm.com/api/feed/search?keywords=${encodeURIComponent(url)}`,
-        parse: () => null // Placeholder cadangan jika ingin diganti endpoint lain yang aktif
-    },
-    {
-        name: 'CustomProxyFallback',
-        // Opsional: isi dengan endpoint API / Cloudflare Worker / proxy Anda sendiri jika tersedia
-        buildUrl: (url) => `https://tikwm.com/api/?url=${encodeURIComponent(url)}`,
+        name: 'TikWM-Alt',
+        buildUrl: (url) => `https://tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`,
         parse: (json) => {
             if (json?.code !== 0 || !json?.data) return null;
             const d = json.data;
             const sd = d.play || '';
             const hd = d.hdplay || sd;
-            const audio = d.music || '';
+            const audio = d.music || d.music_info?.play || '';
             if (!hd && !sd) return null;
 
             return {
@@ -51,7 +49,7 @@ const API_PROVIDERS = [
                 hdUrl: hd,
                 sdUrl: sd,
                 audioUrl: audio,
-                cover: d.cover || '',
+                cover: d.cover || d.origin_cover || '',
                 authorHandle: `@${d.author?.unique_id || 'kreator'}`,
                 authorNickname: d.author?.nickname || 'Kreator TikTok',
                 avatar: d.author?.avatar || '',
@@ -76,6 +74,10 @@ const resultDiv = document.getElementById('result');
 const downloadHdBtn = document.getElementById('downloadHdBtn');
 const downloadSdBtn = document.getElementById('downloadSdBtn');
 const downloadAudioBtn = document.getElementById('downloadAudioBtn');
+
+const sizeHdEl = document.getElementById('sizeHd');
+const sizeSdEl = document.getElementById('sizeSd');
+const sizeAudioEl = document.getElementById('sizeAudio');
 
 const copyHdBtn = document.getElementById('copyHdBtn');
 const copySdBtn = document.getElementById('copySdBtn');
@@ -136,6 +138,85 @@ copyHdBtn.addEventListener('click', () => copyDownloadLink(currentLinks.hd, 'Tau
 copySdBtn.addEventListener('click', () => copyDownloadLink(currentLinks.sd, 'Tautan Video Standar'));
 copyAudioBtn.addEventListener('click', () => copyDownloadLink(currentLinks.audio, 'Tautan Audio MP3'));
 
+function formatFileSize(bytes) {
+    if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes <= 0) {
+        return 'Ukuran tidak diketahui';
+    }
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+async function fetchFileSizeBytes(fileUrl) {
+    if (!fileUrl) return null;
+
+    // 1. Coba ambil ukuran lewat header HEAD
+    try {
+        const headRes = await fetchWithTimeout(fileUrl, 6000, { method: 'HEAD' });
+        if (headRes.ok) {
+            const lenHeader = headRes.headers.get('content-length');
+            const parsedLen = lenHeader ? Number(lenHeader) : NaN;
+            if (Number.isFinite(parsedLen) && parsedLen > 0) {
+                return parsedLen;
+            }
+        }
+    } catch {
+        // Lanjut ke fallback Range GET
+    }
+
+    // 2. Fallback: coba Range request 1 byte untuk membaca Content-Range bila didukung server
+    try {
+        const rangeRes = await fetchWithTimeout(fileUrl, 6000, {
+            method: 'GET',
+            headers: { Range: 'bytes=0-0' }
+        });
+        const contentRange = rangeRes.headers.get('content-range');
+        if (contentRange) {
+            const match = contentRange.match(/\/(\d+)$/);
+            if (match) {
+                const totalBytes = Number(match[1]);
+                if (Number.isFinite(totalBytes) && totalBytes > 0) {
+                    return totalBytes;
+                }
+            }
+        }
+        const lenHeader = rangeRes.headers.get('content-length');
+        if (rangeRes.status === 200 && lenHeader) {
+            const parsedLen = Number(lenHeader);
+            if (Number.isFinite(parsedLen) && parsedLen > 0) {
+                return parsedLen;
+            }
+        }
+    } catch {
+        // Tidak dapat membaca ukuran lintas domain
+    }
+
+    return null;
+}
+
+async function updateFileSizeBadges(links) {
+    sizeHdEl.textContent = links.hd ? 'Menghitung...' : 'Tidak tersedia';
+    sizeSdEl.textContent = links.sd ? 'Menghitung...' : 'Tidak tersedia';
+    sizeAudioEl.textContent = links.audio ? 'Menghitung...' : 'Tidak tersedia';
+
+    const [hdBytes, sdBytes, audioBytes] = await Promise.all([
+        links.hd ? fetchFileSizeBytes(links.hd) : Promise.resolve(null),
+        links.sd ? fetchFileSizeBytes(links.sd) : Promise.resolve(null),
+        links.audio ? fetchFileSizeBytes(links.audio) : Promise.resolve(null)
+    ]);
+
+    if (links.hd) {
+        sizeHdEl.textContent = formatFileSize(hdBytes);
+    }
+    if (links.sd) {
+        sizeSdEl.textContent = formatFileSize(sdBytes);
+    }
+    if (links.audio) {
+        sizeAudioEl.textContent = formatFileSize(audioBytes);
+    }
+}
+
 async function writeToClipboard(text) {
     if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(text);
@@ -185,9 +266,12 @@ async function triggerDirectDownload(fileUrl, filename, buttonEl) {
         return;
     }
 
-    const originalLabel = buttonEl.textContent;
+    const labelEl = buttonEl.querySelector('.dl-label');
+    const originalText = labelEl ? labelEl.textContent : buttonEl.textContent;
     buttonEl.disabled = true;
-    buttonEl.textContent = 'Mengunduh file...';
+    if (labelEl) {
+        labelEl.textContent = 'Mengunduh file...';
+    }
 
     try {
         const response = await fetch(fileUrl);
@@ -213,7 +297,9 @@ async function triggerDirectDownload(fileUrl, filename, buttonEl) {
         showToast('Membuka file di tab baru untuk diunduh.');
     } finally {
         buttonEl.disabled = false;
-        buttonEl.textContent = originalLabel;
+        if (labelEl) {
+            labelEl.textContent = originalText;
+        }
     }
 }
 
@@ -241,11 +327,11 @@ function isValidTikTokUrl(url) {
     return /tiktok\.com/i.test(url);
 }
 
-async function fetchWithTimeout(resource, timeoutMs = 8000) {
+async function fetchWithTimeout(resource, timeoutMs = 8000, options = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        return await fetch(resource, { signal: controller.signal });
+        return await fetch(resource, { ...options, signal: controller.signal });
     } finally {
         clearTimeout(timer);
     }
@@ -315,12 +401,26 @@ async function fetchVideo() {
     try {
         const { data: item, providerName } = await resolveVideoWithFallback(rawUrl);
 
+        const sdUrl = item.sdUrl || '';
+        const rawHdUrl = item.hdUrl || '';
+        const hasDistinctHd = Boolean(rawHdUrl && sdUrl && rawHdUrl !== sdUrl);
+        const hdUrl = hasDistinctHd ? rawHdUrl : (rawHdUrl || sdUrl);
+
         currentLinks = {
-            hd: item.hdUrl,
-            sd: item.sdUrl || item.hdUrl,
-            audio: item.audioUrl,
+            hd: hdUrl,
+            sd: sdUrl || hdUrl,
+            audio: item.audioUrl || '',
             baseName: sanitizeFilename(`${item.authorHandle}-${item.id || 'video'}`)
         };
+
+        const hdLabelEl = downloadHdBtn.querySelector('.dl-label');
+        if (hasDistinctHd) {
+            downloadHdBtn.disabled = false;
+            if (hdLabelEl) hdLabelEl.textContent = '⬇ Download HD (Tanpa Watermark)';
+        } else {
+            downloadHdBtn.disabled = true;
+            if (hdLabelEl) hdLabelEl.textContent = 'HD Tidak Tersedia (Pakai Standar)';
+        }
 
         const videoEl = document.getElementById('previewVideo');
         videoEl.poster = item.cover || '';
@@ -336,6 +436,8 @@ async function fetchVideo() {
         document.getElementById('statComments').textContent = `💬 ${formatNumber(item.comments)}`;
 
         resultDiv.classList.remove('hidden');
+        updateFileSizeBadges(currentLinks);
+
         saveHistory({
             author: item.authorHandle,
             title: item.title,
@@ -434,11 +536,6 @@ function escapeHtml(str) {
 function escapeAttr(str) {
     return String(str).replace(/"/g, '&quot;');
 }
-
-const SITE_SHARE_URL = 'https://angga-turu.github.io/Tiktok-Downloader/';
-const SITE_SHARE_TITLE = 'TikSave ID — Download Video TikTok Tanpa Watermark';
-const SITE_SHARE_TEXT =
-    'Download video TikTok tanpa watermark dan ambil audionya secara gratis. Dibuat oleh Mohammad Angga Kurniawan Fahrazy (S1 Manajemen FEB Universitas Bahaudin Mudhary Madura).';
 
 function initShareButton() {
     const shareSiteBtn = document.getElementById('shareSiteBtn');
