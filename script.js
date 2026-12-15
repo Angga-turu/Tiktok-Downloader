@@ -407,4 +407,33 @@ function escapeAttr(str) {
     return String(str).replace(/"/g, '&quot;');
 }
 
+const SITE_SHARE_URL = 'https://angga-turu.github.io/Tiktok-Downloader/';
+const SITE_SHARE_TITLE = 'TikSave ID — Download Video TikTok Tanpa Watermark';
+const SITE_SHARE_TEXT =
+    'Download video TikTok tanpa watermark dan ambil audionya secara gratis. Dibuat oleh Mohammad Angga Kurniawan Fahrazy (S1 Manajemen FEB Universitas Bahaudin Mudhary Madura).';
+
+const shareSiteBtn = document.getElementById('shareSiteBtn');
+
+if (shareSiteBtn) {
+    shareSiteBtn.addEventListener('click', async () => {
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: SITE_SHARE_TITLE,
+                    text: SITE_SHARE_TEXT,
+                    url: SITE_SHARE_URL
+                });
+                showToast('Tautan website berhasil dibagikan!');
+                return;
+            } catch (err) {
+                if (err?.name === 'AbortError') {
+                    return;
+                }
+            }
+        }
+
+        await copyDownloadLink(SITE_SHARE_URL, 'Tautan website');
+    });
+}
+
 renderHistory();
