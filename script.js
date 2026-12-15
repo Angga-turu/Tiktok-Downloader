@@ -1,5 +1,69 @@
 const HISTORY_KEY = 'tiksave_id_history_v1';
 
+// Daftar endpoint API berurutan (utama -> cadangan)
+const API_PROVIDERS = [
+    {
+        name: 'TikWM',
+        buildUrl: (url) => `https://www.tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`,
+        parse: (json) => {
+            if (json?.code !== 0 || !json?.data) return null;
+            const d = json.data;
+            const sd = d.play || '';
+            const hd = d.hdplay || sd;
+            const audio = d.music || d.music_info?.play || '';
+            if (!hd && !sd) return null;
+
+            return {
+                id: d.id || '',
+                hdUrl: hd,
+                sdUrl: sd,
+                audioUrl: audio,
+                cover: d.cover || d.origin_cover || '',
+                authorHandle: `@${d.author?.unique_id || 'kreator'}`,
+                authorNickname: d.author?.nickname || 'Kreator TikTok',
+                avatar: d.author?.avatar || '',
+                title: d.title || 'Tanpa deskripsi video.',
+                views: d.play_count,
+                likes: d.digg_count,
+                comments: d.comment_count
+            };
+        }
+    },
+    {
+        name: 'TikWM-V2',
+        buildUrl: (url) => `https://www.tikwm.com/api/feed/search?keywords=${encodeURIComponent(url)}`,
+        parse: () => null // Placeholder cadangan jika ingin diganti endpoint lain yang aktif
+    },
+    {
+        name: 'CustomProxyFallback',
+        // Opsional: isi dengan endpoint API / Cloudflare Worker / proxy Anda sendiri jika tersedia
+        buildUrl: (url) => `https://tikwm.com/api/?url=${encodeURIComponent(url)}`,
+        parse: (json) => {
+            if (json?.code !== 0 || !json?.data) return null;
+            const d = json.data;
+            const sd = d.play || '';
+            const hd = d.hdplay || sd;
+            const audio = d.music || '';
+            if (!hd && !sd) return null;
+
+            return {
+                id: d.id || '',
+                hdUrl: hd,
+                sdUrl: sd,
+                audioUrl: audio,
+                cover: d.cover || '',
+                authorHandle: `@${d.author?.unique_id || 'kreator'}`,
+                authorNickname: d.author?.nickname || 'Kreator TikTok',
+                avatar: d.author?.avatar || '',
+                title: d.title || 'Tanpa deskripsi video.',
+                views: d.play_count,
+                likes: d.digg_count,
+                comments: d.comment_count
+            };
+        }
+    }
+];
+
 const urlInput = document.getElementById('tiktokUrl');
 const pasteBtn = document.getElementById('pasteBtn');
 const clearBtn = document.getElementById('clearBtn');
@@ -56,7 +120,6 @@ clearBtn.addEventListener('click', () => {
     urlInput.focus();
 });
 
-// Event tombol download langsung
 downloadHdBtn.addEventListener('click', () => {
     triggerDirectDownload(currentLinks.hd, `${currentLinks.baseName}-HD.mp4`, downloadHdBtn);
 });
@@ -69,7 +132,6 @@ downloadAudioBtn.addEventListener('click', () => {
     triggerDirectDownload(currentLinks.audio, `${currentLinks.baseName}-Audio.mp3`, downloadAudioBtn);
 });
 
-// Event tombol salin tautan
 copyHdBtn.addEventListener('click', () => copyDownloadLink(currentLinks.hd, 'Tautan Video HD'));
 copySdBtn.addEventListener('click', () => copyDownloadLink(currentLinks.sd, 'Tautan Video Standar'));
 copyAudioBtn.addEventListener('click', () => copyDownloadLink(currentLinks.audio, 'Tautan Audio MP3'));
@@ -84,7 +146,6 @@ async function copyDownloadLink(link, label) {
         await navigator.clipboard.writeText(link);
         showToast(`${label} berhasil disalin!`);
     } catch {
-        // Fallback jika clipboard API diblokir
         const tempInput = document.createElement('input');
         tempInput.value = link;
         document.body.appendChild(tempInput);
@@ -124,7 +185,6 @@ async function triggerDirectDownload(fileUrl, filename, buttonEl) {
         setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
         showToast(`Unduhan dimulai: ${filename}`);
     } catch (err) {
-        // Jika server media memblokir CORS fetch langsung, buka tautan di tab baru sebagai cadangan
         console.warn('Fallback buka tab baru:', err);
         window.open(fileUrl, '_blank', 'noopener,noreferrer');
         showToast('Membuka file di tab baru untuk diunduh.');
@@ -143,9 +203,9 @@ function sanitizeFilename(text) {
     return cleaned || 'tiktok-video';
 }
 
-function setLoading(isLoading) {
+function setLoading(isLoading, label = 'Sedang Memproses...') {
     downloadBtn.disabled = isLoading;
-    btnText.textContent = isLoading ? 'Sedang Memproses...' : 'Proses Video Sekarang';
+    btnText.textContent = isLoading ? label : 'Proses Video Sekarang';
     btnSpinner.classList.toggle('hidden', !isLoading);
 }
 
@@ -156,6 +216,59 @@ function formatNumber(num) {
 
 function isValidTikTokUrl(url) {
     return /tiktok\.com/i.test(url);
+}
+
+async function fetchWithTimeout(resource, timeoutMs = 8000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        return await fetch(resource, { signal: controller.signal });
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function resolveVideoWithFallback(rawUrl) {
+    const errors = [];
+
+    for (let i = 0; i < API_PROVIDERS.length; i++) {
+        const provider = API_PROVIDERS[i];
+        setLoading(
+            true,
+            i === 0 ? 'Memproses via API utama...' : `Mencoba API cadangan (${provider.name})...`
+        );
+
+        try {
+            const endpoint = provider.buildUrl(rawUrl);
+            const response = await fetchWithTimeout(endpoint, 8000);
+
+            if (response.status === 429) {
+                errors.push(`${provider.name}: batas request / rate limit (429)`);
+                continue;
+            }
+
+            if (!response.ok) {
+                errors.push(`${provider.name}: HTTP ${response.status}`);
+                continue;
+            }
+
+            const json = await response.json();
+            const normalized = provider.parse(json);
+
+            if (normalized) {
+                return { data: normalized, providerName: provider.name };
+            }
+
+            errors.push(`${provider.name}: respons kosong atau video tidak ditemukan`);
+        } catch (err) {
+            const reason = err?.name === 'AbortError' ? 'timeout (>8 detik)' : (err?.message || 'error jaringan');
+            errors.push(`${provider.name}: ${reason}`);
+        }
+    }
+
+    const err = new Error('Semua endpoint API gagal memproses tautan.');
+    err.details = errors;
+    throw err;
 }
 
 async function fetchVideo() {
@@ -174,55 +287,49 @@ async function fetchVideo() {
         return;
     }
 
-    setLoading(true);
+    setLoading(true, 'Memproses via API utama...');
 
     try {
-        const apiUrl = `https://www.tikwm.com/api/?url=${encodeURIComponent(rawUrl)}&hd=1`;
-        const response = await fetch(apiUrl);
-        const data = await response.json();
+        const { data: item, providerName } = await resolveVideoWithFallback(rawUrl);
 
-        if (data.code === 0 && data.data) {
-            const item = data.data;
-            const hdUrl = item.hdplay || item.play;
-            const sdUrl = item.play;
-            const audioUrl = item.music;
-            const authorHandle = `@${item.author?.unique_id || 'kreator'}`;
-            const caption = item.title || 'Tanpa deskripsi video.';
+        currentLinks = {
+            hd: item.hdUrl,
+            sd: item.sdUrl || item.hdUrl,
+            audio: item.audioUrl,
+            baseName: sanitizeFilename(`${item.authorHandle}-${item.id || 'video'}`)
+        };
 
-            currentLinks = {
-                hd: hdUrl,
-                sd: sdUrl,
-                audio: audioUrl,
-                baseName: sanitizeFilename(`${authorHandle}-${item.id || 'video'}`)
-            };
+        const videoEl = document.getElementById('previewVideo');
+        videoEl.poster = item.cover || '';
+        videoEl.src = currentLinks.sd;
 
-            const videoEl = document.getElementById('previewVideo');
-            videoEl.poster = item.cover || '';
-            videoEl.src = sdUrl || hdUrl;
+        document.getElementById('avatarImg').src = item.avatar || '';
+        document.getElementById('authorName').textContent = item.authorHandle;
+        document.getElementById('authorNickname').textContent = item.authorNickname;
+        document.getElementById('videoTitle').textContent = item.title;
 
-            document.getElementById('avatarImg').src = item.author?.avatar || '';
-            document.getElementById('authorName').textContent = authorHandle;
-            document.getElementById('authorNickname').textContent = item.author?.nickname || 'Kreator TikTok';
-            document.getElementById('videoTitle').textContent = caption;
+        document.getElementById('statViews').textContent = `▶ ${formatNumber(item.views)}`;
+        document.getElementById('statLikes').textContent = `♥ ${formatNumber(item.likes)}`;
+        document.getElementById('statComments').textContent = `💬 ${formatNumber(item.comments)}`;
 
-            document.getElementById('statViews').textContent = `▶ ${formatNumber(item.play_count)}`;
-            document.getElementById('statLikes').textContent = `♥ ${formatNumber(item.digg_count)}`;
-            document.getElementById('statComments').textContent = `💬 ${formatNumber(item.comment_count)}`;
+        resultDiv.classList.remove('hidden');
+        saveHistory({
+            author: item.authorHandle,
+            title: item.title,
+            hdUrl: currentLinks.hd,
+            audioUrl: currentLinks.audio
+        });
 
-            resultDiv.classList.remove('hidden');
-            saveHistory({
-                author: authorHandle,
-                title: caption,
-                hdUrl,
-                audioUrl
-            });
-            showToast('Video berhasil diproses!');
-        } else {
-            showError(data.msg || 'Video tidak ditemukan. Pastikan video bersifat publik dan tautan valid.');
-        }
+        showToast(
+            providerName === 'TikWM'
+                ? 'Video berhasil diproses!'
+                : `Video berhasil diproses lewat cadangan (${providerName})!`
+        );
     } catch (err) {
-        console.error(err);
-        showError('Gagal menghubungi layanan pemroses video. Coba lagi beberapa saat.');
+        console.error('Fallback gagal:', err.details || err);
+        showError(
+            'Semua sumber API sedang bermasalah atau membatasi permintaan (rate limit). Pastikan video bersifat publik dan coba lagi beberapa saat.'
+        );
     } finally {
         setLoading(false);
     }
