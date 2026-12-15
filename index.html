@@ -3,36 +3,117 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TikTok Downloader Tanpa Watermark</title>
+    <title>TikSave ID — Download Video TikTok Tanpa Watermark</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <h1>TikTok Downloader</h1>
-        <p>Unduh video TikTok tanpa watermark secara gratis dan cepat.</p>
-        
-        <div class="input-group">
-            <input type="text" id="tiktokUrl" placeholder="Tempel tautan video TikTok di sini..." autocomplete="off">
-            <button id="downloadBtn" onclick="fetchVideo()">Proses</button>
-        </div>
+    <div class="bg-glow glow-1"></div>
+    <div class="bg-glow glow-2"></div>
 
-        <div id="loading" class="hidden">Sedang memproses video...</div>
-        <div id="error" class="hidden"></div>
+    <main class="wrapper">
+        <!-- Header -->
+        <header class="hero">
+            <span class="badge">GRATIS • TANPA WATERMARK • HD</span>
+            <h1>TikTok Video Downloader</h1>
+            <p class="subtitle">
+                Unduh video TikTok favoritmu tanpa watermark dan ekstrak audionya secara instan langsung dari browser.
+            </p>
+        </header>
 
-        <div id="result" class="hidden">
-            <div class="video-info">
-                <img id="coverImg" src="" alt="Thumbnail Video">
-                <div class="details">
-                    <h3 id="authorName"></h3>
-                    <p id="videoTitle"></p>
+        <!-- Kotak Input Utama -->
+        <section class="card downloader-card" aria-label="Form Unduh Video TikTok">
+            <div class="input-box">
+                <input
+                    type="text"
+                    id="tiktokUrl"
+                    placeholder="Tempel tautan TikTok di sini (contoh: https://vt.tiktok.com/...)"
+                    autocomplete="off"
+                >
+                <button type="button" id="pasteBtn" class="ghost-btn" title="Tempel dari clipboard">Tempel</button>
+                <button type="button" id="clearBtn" class="ghost-btn hidden" title="Hapus teks">Hapus</button>
+            </div>
+
+            <button type="button" id="downloadBtn" class="main-btn" onclick="fetchVideo()">
+                <span id="btnText">Proses Video Sekarang</span>
+                <span id="btnSpinner" class="spinner hidden"></span>
+            </button>
+
+            <div id="error" class="alert hidden" role="alert"></div>
+
+            <!-- Area Hasil -->
+            <div id="result" class="result-panel hidden">
+                <div class="result-grid">
+                    <div class="preview-box">
+                        <video id="previewVideo" controls playsinline poster=""></video>
+                    </div>
+
+                    <div class="meta-box">
+                        <div class="author-row">
+                            <img id="avatarImg" src="" alt="Foto Profil Kreator" class="avatar">
+                            <div>
+                                <h2 id="authorName">@kreator</h2>
+                                <span id="authorNickname" class="muted">Nama Kreator</span>
+                            </div>
+                        </div>
+
+                        <p id="videoTitle" class="video-caption">Judul atau deskripsi video...</p>
+
+                        <div class="stats-row">
+                            <span id="statViews">▶ 0</span>
+                            <span id="statLikes">♥ 0</span>
+                            <span id="statComments">💬 0</span>
+                        </div>
+
+                        <div class="action-list">
+                            <a id="downloadHd" href="#" target="_blank" rel="noopener noreferrer" class="dl-btn hd-btn">
+                                ⬇ Download HD (Tanpa Watermark)
+                            </a>
+                            <a id="downloadSd" href="#" target="_blank" rel="noopener noreferrer" class="dl-btn sd-btn">
+                                ⬇ Download Kualitas Standar (MP4)
+                            </a>
+                            <a id="downloadAudio" href="#" target="_blank" rel="noopener noreferrer" class="dl-btn audio-btn">
+                                ♫ Download Audio Saja (MP3)
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="action-buttons">
-                <a id="downloadNoWm" href="#" target="_blank" class="btn primary">Download Tanpa Watermark (MP4)</a>
-                <a id="downloadAudio" href="#" target="_blank" class="btn secondary">Download Audio (MP3)</a>
+        </section>
+
+        <!-- Riwayat Unduhan Terakhir -->
+        <section class="card history-card" aria-label="Riwayat Unduhan">
+            <div class="section-head">
+                <h2>Riwayat Terakhir</h2>
+                <button type="button" id="clearHistoryBtn" class="text-btn" onclick="clearHistory()">Bersihkan</button>
             </div>
-        </div>
-    </div>
+            <ul id="historyList" class="history-list">
+                <li class="empty-history">Belum ada video yang diproses di perangkat ini.</li>
+            </ul>
+        </section>
+
+        <!-- Penjelasan Website & Profil Pembuat -->
+        <section class="card about-card" aria-label="Tentang Website dan Pembuat">
+            <h2>Tentang Website &amp; Pembuat</h2>
+            <p class="about-text">
+                <strong>TikTok Video Downloader</strong> ini adalah aplikasi web statis berbasis <strong>HTML, CSS, dan JavaScript</strong> yang di-<em>deploy</em> melalui <strong>GitHub Pages</strong>. Website ini dirancang untuk membantu pengguna mengunduh video publik dari TikTok <strong>tanpa watermark</strong> serta mengambil file audionya secara praktis tanpa perlu menginstal aplikasi tambahan.
+            </p>
+            <p class="about-text">
+                Website ini dibuat dan dikembangkan oleh <strong>Mohammad Angga Kurniawan Fahrazy</strong>, mahasiswa program studi <strong>S1 Manajemen, Fakultas Ekonomi dan Bisnis, Universitas Bahaudin Mudhary Madura</strong>, sebagai proyek pengembangan digital dan utilitas web mandiri.
+            </p>
+            <div class="creator-tags">
+                <span>Mohammad Angga Kurniawan Fahrazy</span>
+                <span>S1 Manajemen</span>
+                <span>Fakultas Ekonomi dan Bisnis</span>
+                <span>Universitas Bahaudin Mudhary Madura</span>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <p>Gunakan secara bijak dan hormati hak cipta kreator konten asli.</p>
+        </footer>
+    </main>
+
+    <div id="toast" class="toast hidden"></div>
 
     <script src="script.js"></script>
 </body>
