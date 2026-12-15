@@ -447,6 +447,58 @@ body {
     display: none !important;
 }
 
+.guide-card h2 {
+    font-size: 18px;
+    margin-bottom: 16px;
+}
+
+.guide-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.guide-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--bg-card-soft);
+    border: 1px solid var(--border);
+}
+
+.step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(37, 244, 238, 0.14);
+    border: 1px solid rgba(37, 244, 238, 0.35);
+    color: var(--accent-cyan);
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.guide-list strong {
+    display: block;
+    font-size: 14px;
+    color: var(--text-main);
+    margin-bottom: 4px;
+}
+
+.guide-list p {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    margin: 0;
+}
+
 @media (max-width: 640px) {
     .card {
         padding: 18px;
