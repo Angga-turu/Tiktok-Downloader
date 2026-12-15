@@ -136,23 +136,46 @@ copyHdBtn.addEventListener('click', () => copyDownloadLink(currentLinks.hd, 'Tau
 copySdBtn.addEventListener('click', () => copyDownloadLink(currentLinks.sd, 'Tautan Video Standar'));
 copyAudioBtn.addEventListener('click', () => copyDownloadLink(currentLinks.audio, 'Tautan Audio MP3'));
 
+async function writeToClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+    }
+
+    const tempInput = document.createElement('textarea');
+    tempInput.value = text;
+    tempInput.setAttribute('readonly', '');
+    tempInput.style.position = 'fixed';
+    tempInput.style.top = '-9999px';
+    document.body.appendChild(tempInput);
+    tempInput.focus();
+    tempInput.select();
+
+    let copied = false;
+    try {
+        copied = document.execCommand('copy');
+    } finally {
+        document.body.removeChild(tempInput);
+    }
+    return copied;
+}
+
 async function copyDownloadLink(link, label) {
     if (!link) {
         showToast('Belum ada tautan untuk disalin.');
-        return;
+        return false;
     }
 
     try {
-        await navigator.clipboard.writeText(link);
+        const ok = await writeToClipboard(link);
+        if (!ok) {
+            throw new Error('Salin gagal');
+        }
         showToast(`${label} berhasil disalin!`);
+        return true;
     } catch {
-        const tempInput = document.createElement('input');
-        tempInput.value = link;
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        document.execCommand('copy');
-        document.body.removeChild(tempInput);
-        showToast(`${label} berhasil disalin!`);
+        showToast(`Gagal menyalin otomatis. Salin manual: ${link}`);
+        return false;
     }
 }
 
@@ -342,6 +365,10 @@ function showError(message) {
 
 function showToast(message) {
     const toast = document.getElementById('toast');
+    if (!toast) {
+        alert(message);
+        return;
+    }
     toast.textContent = message;
     toast.classList.remove('hidden');
     clearTimeout(showToast._timer);
@@ -374,6 +401,7 @@ function clearHistory() {
 
 function renderHistory() {
     const listEl = document.getElementById('historyList');
+    if (!listEl) return;
     const items = getHistory();
 
     if (!items.length) {
@@ -412,11 +440,12 @@ const SITE_SHARE_TITLE = 'TikSave ID — Download Video TikTok Tanpa Watermark';
 const SITE_SHARE_TEXT =
     'Download video TikTok tanpa watermark dan ambil audionya secara gratis. Dibuat oleh Mohammad Angga Kurniawan Fahrazy (S1 Manajemen FEB Universitas Bahaudin Mudhary Madura).';
 
-const shareSiteBtn = document.getElementById('shareSiteBtn');
+function initShareButton() {
+    const shareSiteBtn = document.getElementById('shareSiteBtn');
+    if (!shareSiteBtn) return;
 
-if (shareSiteBtn) {
     shareSiteBtn.addEventListener('click', async () => {
-        if (navigator.share) {
+        if (typeof navigator.share === 'function') {
             try {
                 await navigator.share({
                     title: SITE_SHARE_TITLE,
@@ -426,7 +455,7 @@ if (shareSiteBtn) {
                 showToast('Tautan website berhasil dibagikan!');
                 return;
             } catch (err) {
-                if (err?.name === 'AbortError') {
+                if (err && err.name === 'AbortError') {
                     return;
                 }
             }
@@ -436,4 +465,7 @@ if (shareSiteBtn) {
     });
 }
 
-renderHistory();
+document.addEventListener('DOMContentLoaded', () => {
+    renderHistory();
+    initShareButton();
+});
