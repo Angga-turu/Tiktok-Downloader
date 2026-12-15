@@ -6,8 +6,8 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
 
     <!-- Judul & Meta Tag SEO -->
-    <title>TikSave ID — Download Video TikTok Tanpa Watermark Gratis & HD</title>
-    <meta name="description" content="Download video TikTok tanpa watermark (HD & standar) serta ekstrak audio MP3 secara gratis dan cepat. Dibuat oleh Mohammad Angga Kurniawan Fahrazy, S1 Manajemen FEB Universitas Bahaudin Mudhary Madura.">
+    <title>TikSave ID — Download Video TikTok Tanpa Watermark Gratis &amp; HD</title>
+    <meta name="description" content="Download video TikTok tanpa watermark (HD &amp; standar) serta ekstrak audio MP3 secara gratis dan cepat. Dibuat oleh Mohammad Angga Kurniawan Fahrazy, S1 Manajemen FEB Universitas Bahaudin Mudhary Madura.">
     <meta name="keywords" content="download tiktok tanpa watermark, tiktok downloader, unduh video tiktok hd, download audio tiktok mp3, tiktok no watermark, Mohammad Angga Kurniawan Fahrazy, Universitas Bahaudin Mudhary Madura">
     <meta name="author" content="Mohammad Angga Kurniawan Fahrazy — S1 Manajemen, Fakultas Ekonomi dan Bisnis, Universitas Bahaudin Mudhary Madura">
     <meta name="robots" content="index, follow">
@@ -23,7 +23,6 @@
     <meta property="og:url" content="https://angga-turu.github.io/Tiktok-Downloader/">
     <meta property="og:title" content="TikSave ID — Download Video TikTok Tanpa Watermark">
     <meta property="og:description" content="Unduh video TikTok tanpa watermark dan ambil audionya langsung dari browser. Dikembangkan oleh Mohammad Angga Kurniawan Fahrazy (S1 Manajemen FEB UNIBA Madura).">
-    <!-- Opsional: ganti URL gambar di bawah jika Anda mengupload gambar preview ke repo (misal: assets/og-preview.png) -->
     <meta property="og:image" content="https://angga-turu.github.io/Tiktok-Downloader/og-preview.png">
     <meta property="og:image:alt" content="Tampilan website TikTok Downloader Tanpa Watermark buatan Mohammad Angga Kurniawan Fahrazy">
 
@@ -36,13 +35,11 @@
 
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
     <div class="bg-glow glow-1"></div>
     <div class="bg-glow glow-2"></div>
 
     <main class="wrapper">
-        <!-- Header -->
         <header class="hero">
             <span class="badge">GRATIS • TANPA WATERMARK • HD</span>
             <h1>TikTok Video Downloader</h1>
@@ -51,7 +48,6 @@
             </p>
         </header>
 
-        <!-- Kotak Input Utama -->
         <section class="card downloader-card" aria-label="Form Unduh Video TikTok">
             <div class="input-box">
                 <input
@@ -71,7 +67,6 @@
 
             <div id="error" class="alert hidden" role="alert"></div>
 
-            <!-- Area Hasil -->
             <div id="result" class="result-panel hidden">
                 <div class="result-grid">
                     <div class="preview-box">
@@ -96,40 +91,41 @@
                         </div>
 
                         <div class="action-list">
-    <div class="dl-row">
-        <button type="button" id="downloadHdBtn" class="dl-btn hd-btn">
-            ⬇ Download HD (Tanpa Watermark)
-        </button>
-        <button type="button" id="copyHdBtn" class="copy-link-btn" title="Salin tautan HD">
-            Salin Link
-        </button>
-    </div>
+                            <div class="dl-row">
+                                <button type="button" id="downloadHdBtn" class="dl-btn hd-btn">
+                                    <span class="dl-label">⬇ Download HD (Tanpa Watermark)</span>
+                                    <span id="sizeHd" class="size-tag">Menghitung ukuran...</span>
+                                </button>
+                                <button type="button" id="copyHdBtn" class="copy-link-btn" title="Salin tautan HD">
+                                    Salin Link
+                                </button>
+                            </div>
 
-    <div class="dl-row">
-        <button type="button" id="downloadSdBtn" class="dl-btn sd-btn">
-            ⬇ Download Standar (MP4)
-        </button>
-        <button type="button" id="copySdBtn" class="copy-link-btn" title="Salin tautan standar">
-            Salin Link
-        </button>
-    </div>
+                            <div class="dl-row">
+                                <button type="button" id="downloadSdBtn" class="dl-btn sd-btn">
+                                    <span class="dl-label">⬇ Download Standar (MP4)</span>
+                                    <span id="sizeSd" class="size-tag">Menghitung ukuran...</span>
+                                </button>
+                                <button type="button" id="copySdBtn" class="copy-link-btn" title="Salin tautan standar">
+                                    Salin Link
+                                </button>
+                            </div>
 
-    <div class="dl-row">
-        <button type="button" id="downloadAudioBtn" class="dl-btn audio-btn">
-            ♫ Download Audio (MP3)
-        </button>
-        <button type="button" id="copyAudioBtn" class="copy-link-btn" title="Salin tautan audio">
-            Salin Link
-        </button>
-    </div>
-</div>
-
+                            <div class="dl-row">
+                                <button type="button" id="downloadAudioBtn" class="dl-btn audio-btn">
+                                    <span class="dl-label">♫ Download Audio Saja (MP3)</span>
+                                    <span id="sizeAudio" class="size-tag">Menghitung ukuran...</span>
+                                </button>
+                                <button type="button" id="copyAudioBtn" class="copy-link-btn" title="Salin tautan audio">
+                                    Salin Link
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Panduan Langkah Penggunaan Singkat -->
         <section class="card guide-card" aria-label="Panduan Langkah Penggunaan">
             <h2>Cara Menggunakan</h2>
             <ol class="guide-list">
@@ -150,14 +146,13 @@
                 <li>
                     <span class="step-num">3</span>
                     <div>
-                        <strong>Pratinjau, unduh, atau salin link</strong>
-                        <p>Cek pratinjau video dan statistik kreator, lalu klik <strong>Download HD</strong>, <strong>Download Standar</strong>, atau <strong>Download Audio</strong>, atau gunakan tombol <strong>Salin Link</strong>.</p>
+                        <strong>Cek ukuran file, unduh, atau salin link</strong>
+                        <p>Lihat ukuran file pada tiap tombol unduhan, lalu klik <strong>Download</strong> atau <strong>Salin Link</strong> sesuai kebutuhan.</p>
                     </div>
                 </li>
             </ol>
         </section>
 
-        <!-- Riwayat Unduhan Terakhir -->
         <section class="card history-card" aria-label="Riwayat Unduhan">
             <div class="section-head">
                 <h2>Riwayat Terakhir</h2>
@@ -168,7 +163,6 @@
             </ul>
         </section>
 
-        <!-- Penjelasan Website & Profil Pembuat -->
         <section class="card about-card" aria-label="Tentang Website dan Pembuat">
             <h2>Tentang Website &amp; Pembuat</h2>
             <p class="about-text">
